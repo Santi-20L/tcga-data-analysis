@@ -71,7 +71,7 @@ TCGA clinical data includes:
 - Factors associated with survival outcomes (age, stage, treatment)
 - Key clinical insights and findings summary
 
-### 4. ML Survival Prediction (`04_transcriptomic_target_discovery.ipynb`)
+### 4. ML Survival Prediction (`04_transcriptomic_survival.ipynb`)
 - Merge gene expression (HiSeq V2) with clinical phenotype data
 - LASSO feature selection: reduce 20,530 genes to informative subset
 - Random Forest classifier with class balancing
@@ -225,11 +225,27 @@ DESeq2 is the gold standard for differential expression (comparing two groups) b
 
 **Q3: Did you check for batch effects?**
 
-The dataset used (UCSC Xena TCGA-BRCA) is the standard pan-cancer normalized dataset, which has already undergone extensive batch correction by the TCGA network (using ComBat). For this proof-of-concept pipeline we relied on the rigorous pre-processing already applied to the Xena matrix.
+The dataset used (UCSC Xena TCGA-BRCA) is the standard pan-cancer normalized dataset, No batch correction was applied and batch effects were not assessed. This is a limitation.
 
 **Q4: Why use a simple Train/Test split instead of Nested Cross-Validation?**
 
 Nested CV is the strictest evaluation framework. However, with ~1,100 patients and extreme class imbalance (~14.6% deceased), standard k-fold CV risks producing folds with zero deceased patients, breaking the ROC calculation. An 80/20 stratified train/test split guarantees both classes are represented in the test set, providing a reliable generalization estimate for this proof-of-concept.
+
+**Q: Why did the earlier ROC-AUC of 0.90 disappear?(precedent notebook 4)**
+
+A: It came from three errors: duplicated patient rows after the merge (normal and metastatic samples of the same patient), an event defined from a column filled for only 135 of 1,247 rows (patients without a date were labelled alive), and LASSO gene selection on all patients before the split. After fixing them, a model that uses genes alone reaches a C-index of about 0.63. The two numbers measure different things and are not comparable.
+
+**Q: Why a survival model and not a classifier of vital status?**
+
+A: "Alive" only means alive at the last contact, and follow-up lengths differ between patients. A Cox model evaluated with the C-index uses time and censoring, while a classifier of vital status ignores them.
+
+**Q: Why do the genes not improve on age and stage?** 
+
+A: This dataset cannot say. Plausible reasons are the small number of deaths per training set, strong clinical predictors, and selection noise among 20,000 candidate genes. A larger cohort or an external validation set would be needed to conclude more.
+
+**Q: Did you tune the number of genes or the penalty?**
+
+A: No. The 500 candidates, the 20 selected genes and the penalties were fixed in advance, nothing was chosen on test data, and all three penalties are reported. Stronger penalties did not help.
 
 ---
 
